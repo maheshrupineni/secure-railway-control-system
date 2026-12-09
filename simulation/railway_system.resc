@@ -1,0 +1,45 @@
+# Secure Railway Control System
+# 4-ECU STM32F4 Discovery Multi-Node Renode Simulation
+# Verified Peripherals: STMCAN (can1), STM32_UART (usart2), STM32_GPIOPort (gpioPortA/D),
+# STM32_Timer (timer2 + SysTick), SynopsysEthernetMAC + EthernetPhysicalLayer (bb extension)
+
+using sysbus
+
+$traction_elf?=@build/firmware/traction_ecu.elf
+$braking_elf?=@build/firmware/braking_ecu.elf
+$door_elf?=@build/firmware/door_ecu.elf
+$diag_elf?=@build/firmware/diag_ecu.elf
+$uart_port?=3456
+
+emulation CreateCANHub "canHub"
+emulation CreateSwitch "ethSwitch"
+emulation SetGlobalQuantum "0.001"
+
+# --- ECU 1: Traction Controller ---
+mach create "traction_ecu"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+connector Connect sysbus.can1 canHub
+sysbus LoadELF $traction_elf
+
+# --- ECU 2: Braking Controller ---
+mach create "braking_ecu"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+connector Connect sysbus.can1 canHub
+sysbus LoadELF $braking_elf
+
+# --- ECU 3: Door Controller ---
+mach create "door_ecu"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+connector Connect sysbus.can1 canHub
+sysbus LoadELF $door_elf
+
+# --- ECU 4: Diagnostics & Ethernet Gateway ---
+mach create "diag_ecu"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-bb.repl
+connector Connect sysbus.can1 canHub
+connector Connect sysbus.ethernet ethSwitch
+sysbus LoadELF $diag_elf
+
+emulation CreateServerSocketTerminal $uart_port "diag_uart" false
+connector Connect sysbus.usart2 diag_uart

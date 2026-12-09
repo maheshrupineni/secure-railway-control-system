@@ -1,0 +1,12 @@
+# Secure Railway Control System - STM32H7 CAN FD (CAN.MCAN) Demonstrator
+# Uses verified Renode stm32h7_renode_reference_platform.repl (fdcan1: CAN.MCAN @ 0x4000A000).
+
+using sysbus
+
+$h7_elf?=@build/firmware/stm32h7_canfd.elf
+
+emulation CreateCANHub "canfdHub"
+mach create "h7_canfd_node"
+machine LoadPlatformDescription @platforms/boards/stm32h7_renode_reference_platform.repl
+connector Connect sysbus.fdcan1 canfdHub
+sysbus LoadELF $h7_elf

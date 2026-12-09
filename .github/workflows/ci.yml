@@ -1,0 +1,19 @@
+name: SRCS CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build-and-verify:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build & test dependencies
+        run: |
+          brew install cmake ninja openssl@3 binutils renode || true
+      - name: Build host & ARM firmware
+        run: ./scripts/build_all.sh
+      - name: Run full verification suite
+        run: ./scripts/run_all_tests.sh

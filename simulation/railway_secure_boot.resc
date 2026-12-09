@@ -1,0 +1,12 @@
+# Secure Railway Control System - Secure Boot Verification Script
+# Loads STM32F4 Secure Bootloader at 0x08000000 and signed (or tampered) app at 0x08008000.
+
+using sysbus
+
+$boot_elf?=@build/firmware/bootloader_stm32f4.elf
+$app_bin?=@build/firmware/traction_app_signed.bin
+
+mach create "secure_boot_ecu"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+sysbus LoadELF $boot_elf
+sysbus LoadBinary $app_bin 0x08008000

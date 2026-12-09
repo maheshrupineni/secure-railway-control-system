@@ -1,0 +1,14 @@
+build/
+cmake-build-*/
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.bin
+*.key
+*.csr
+*.srl
+*.log
+.DS_Store
+.vscode/
+security/crypto/crypto_keys.h

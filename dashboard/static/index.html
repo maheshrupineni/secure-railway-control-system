@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Railway Control System — Vande Bharat Style Virtual Operations</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SRCS</div>
+      <div>
+        <h1>Secure Railway Control System</h1>
+        <p class="subtitle">Semi-High-Speed Passenger Consist Demonstrator (4x STM32F4 Renode ECUs + Linux CTCU + MQTT/TLS 1.3)</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span id="pill-mode" class="pill pill-info">CONNECTING</span>
+      <span id="pill-mqtt" class="pill pill-neutral">MQTT/TLS: --</span>
+      <span id="pill-boot" class="pill pill-ok">SECURE BOOT: ED25519</span>
+      <span class="pill pill-warn">EDUCATIONAL DEMONSTRATOR — NOT SIL CERTIFIED</span>
+    </div>
+  </header>
+
+  <!-- 4 Virtual ECU + CTCU Connection Bar -->
+  <section class="ecu-bar">
+    <div class="ecu-chip"><span id="dot-trac" class="dot"></span><span>Traction ECU (STM32F4 #1)</span></div>
+    <div class="ecu-chip"><span id="dot-brk" class="dot"></span><span>Braking ECU (STM32F4 #2)</span></div>
+    <div class="ecu-chip"><span id="dot-door" class="dot"></span><span>Door ECU (STM32F4 #3)</span></div>
+    <div class="ecu-chip"><span id="dot-diag" class="dot"></span><span>Diagnostics ECU (STM32F4 #4)</span></div>
+    <div class="ecu-chip"><span id="dot-ctcu" class="dot dot-ok"></span><span>CTCU Coordinator (Host Linux Daemon)</span></div>
+    <span id="sim-clock" class="mono muted-right">t = 0 ms</span>
+  </section>
+
+  <main class="grid">
+    <!-- SECTION 1: RAILWAY MONITORING DASHBOARD (Actual Firmware & Sensor Telemetry) -->
+    <section class="card span-2">
+      <div class="card-header">
+        <h2>Railway Monitoring Dashboard — Actual ECU &amp; Sensor Telemetry</h2>
+        <div id="safety-banner" class="banner-crit">EMERGENCY BRAKE APPLIED — STANDSTILL SAFETY HOLD</div>
+      </div>
+
+      <div class="train-schematic">
+        <svg viewBox="0 0 920 148" class="train-svg" aria-label="4-car semi-high-speed train consist">
+          <line x1="20" y1="128" x2="900" y2="128" stroke="#334155" stroke-width="4" />
+          <g transform="translate(30,24)">
+            <path d="M18,0 H188 A8,8 0 0 1 196,8 V78 A8,8 0 0 1 188,86 H8 A8,8 0 0 1 0,78 V34 Q0,0 18,0 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+            <text x="20" y="22" fill="#e2e8f0" font-size="11" font-weight="700">CAR 1 — TRACTION</text>
+            <rect id="door-0" x="80" y="36" width="46" height="40" rx="4" fill="#10b981" />
+            <text id="door-0-lbl" x="103" y="60" text-anchor="middle" fill="#06281e" font-size="10" font-weight="700">SAFE</text>
+            <circle cx="42" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+            <circle cx="154" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+          </g>
+          <g transform="translate(245,24)">
+            <rect width="195" height="86" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="14" y="22" fill="#e2e8f0" font-size="11" font-weight="700">CAR 2 — BRAKING</text>
+            <rect id="door-1" x="75" y="36" width="46" height="40" rx="4" fill="#10b981" />
+            <text id="door-1-lbl" x="98" y="60" text-anchor="middle" fill="#06281e" font-size="10" font-weight="700">SAFE</text>
+            <circle cx="42" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+            <circle cx="152" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+          </g>
+          <g transform="translate(460,24)">
+            <rect width="195" height="86" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="14" y="22" fill="#e2e8f0" font-size="11" font-weight="700">CAR 3 — DOOR ECU</text>
+            <rect id="door-2" x="75" y="36" width="46" height="40" rx="4" fill="#10b981" />
+            <text id="door-2-lbl" x="98" y="60" text-anchor="middle" fill="#06281e" font-size="10" font-weight="700">SAFE</text>
+            <circle cx="42" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+            <circle cx="152" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+          </g>
+          <g transform="translate(675,24)">
+            <path d="M8,0 H178 Q196,0 196,34 V78 A8,8 0 0 1 188,86 H8 A8,8 0 0 1 0,78 V8 A8,8 0 0 1 8,0 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="14" y="22" fill="#e2e8f0" font-size="11" font-weight="700">CAR 4 — DIAG / ETH</text>
+            <rect id="door-3" x="75" y="36" width="46" height="40" rx="4" fill="#10b981" />
+            <text id="door-3-lbl" x="98" y="60" text-anchor="middle" fill="#06281e" font-size="10" font-weight="700">SAFE</text>
+            <circle cx="42" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+            <circle cx="152" cy="94" r="10" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="kpi-row-6">
+        <div class="kpi">
+          <span class="kpi-label">Actual Speed <span id="kpi-speed-zone" class="zone-badge">NORMAL</span></span>
+          <span id="kpi-speed" class="kpi-val">0 km/h</span>
+          <span id="kpi-demand" class="kpi-sub">Demand: 0% | Torque: 0% (INH)</span>
+          <div class="bar"><div id="bar-speed" class="bar-fill bar-cyan"></div></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Motor Current <span id="kpi-cur-lvl" class="zone-badge">NORMAL</span></span>
+          <span id="kpi-current" class="kpi-val">0% (0 A)</span>
+          <span id="kpi-cur-rated" class="kpi-sub">Rated: 400 A</span>
+          <div class="bar"><div id="bar-current" class="bar-fill bar-green"></div></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Bearing Temp <span id="kpi-temp-lvl" class="zone-badge">NORMAL</span></span>
+          <span id="kpi-temp" class="kpi-val">25 °C</span>
+          <span id="kpi-sub-temp" class="kpi-sub">Warn ≥65°C | Crit &gt;75°C</span>
+          <div class="bar"><div id="bar-temp" class="bar-fill bar-amber"></div></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Brake Pipe / Cylinder</span>
+          <span id="kpi-bp-bc" class="kpi-val">0.0 / 3.6 bar</span>
+          <span id="kpi-brake-mode" class="kpi-sub">Mode: EMERGENCY (100%)</span>
+          <div class="bar"><div id="bar-brake" class="bar-fill bar-amber"></div></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Vibration (mm/s RMS) <span id="kpi-vib-lvl" class="zone-badge">NORMAL</span></span>
+          <span id="kpi-vib" class="kpi-val">0.8 mm/s RMS</span>
+          <span id="kpi-vib-base" class="kpi-sub">Base: 0.8 | Warn ≥4.5 | Crit ≥7.1*</span>
+          <div class="bar"><div id="bar-vib" class="bar-fill bar-cyan"></div></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Door Sensors</span>
+          <span id="kpi-door-lock" class="kpi-val ok-text">CLOSED + LOCKED</span>
+          <span id="kpi-door-sub" class="kpi-sub">All 4 cars SAFE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: VIRTUAL DRIVER CONTROL PANEL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Virtual Driver Control Panel (Cab Desk)</h2>
+        <span id="driver-interlock-pill" class="pill pill-err">EMERGENCY BRAKE ACTIVE</span>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="slider-throttle">Throttle Lever: <strong id="lbl-throttle">0%</strong></label>
+        <input id="slider-throttle" type="range" min="0" max="100" value="0" />
+        <button class="btn btn-primary" onclick="sendCmd('THROTTLE=' + document.getElementById('slider-throttle').value)">Set Traction</button>
+      </div>
+      <div class="notch-row">
+        <button class="btn btn-mini" onclick="setThrottle(0)">0% Coast</button>
+        <button class="btn btn-mini" onclick="setThrottle(25)">25%</button>
+        <button class="btn btn-mini" onclick="setThrottle(50)">50% Cruise</button>
+        <button class="btn btn-mini" onclick="setThrottle(70)">70% Warn</button>
+        <button class="btn btn-mini" onclick="setThrottle(90)">90% Max</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="slider-brake">Service Brake: <strong id="lbl-brake">0%</strong></label>
+        <input id="slider-brake" type="range" min="0" max="100" value="0" />
+        <button class="btn btn-secondary" onclick="sendCmd('BRAKE=' + document.getElementById('slider-brake').value)">Apply Brake</button>
+      </div>
+      <div class="notch-row">
+        <button class="btn btn-mini" onclick="setBrake(0)">0% Release</button>
+        <button class="btn btn-mini" onclick="setBrake(25)">25%</button>
+        <button class="btn btn-mini" onclick="setBrake(50)">50%</button>
+        <button class="btn btn-mini" onclick="setBrake(100)">100% Full</button>
+      </div>
+
+      <div class="btn-grid">
+        <button class="btn btn-danger" onclick="sendCmd('EB=1')">EMERGENCY BRAKE</button>
+        <button class="btn btn-secondary" onclick="sendCmd('EB=0')">Release EB (Standstill)</button>
+        <button class="btn btn-secondary" onclick="sendCmd('DOOR=1')">Open Doors (Standstill)</button>
+        <button class="btn btn-secondary" onclick="sendCmd('DOOR=2')">Close Doors (Unlock)</button>
+        <button class="btn btn-ok" onclick="sendCmd('DOOR=3')">Lock Doors</button>
+        <button class="btn btn-ok" onclick="sendCmd('DOOR=0')">Close &amp; Lock All</button>
+        <button class="btn btn-secondary" onclick="clearFaultsMaintainer('MAINTAINER')">Clear Faults (Maintainer)</button>
+        <button class="btn btn-secondary" onclick="sendCmd('RESET')">Reset to Safe Standstill (EB Applied)</button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: VIRTUAL SENSOR & CYBERSECURITY CONTROL PANEL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Virtual Sensor &amp; Cybersecurity Injection Panel</h2>
+      </div>
+      <p class="hint">Stimulate virtual sensors &amp; cyber attacks directly through STM32F4 firmware and CTCU verification paths.</p>
+
+      <div class="ctrl-group">
+        <label for="slider-temp">Bearing Temp: <strong id="lbl-temp">35°C</strong></label>
+        <input id="slider-temp" type="range" min="20" max="110" value="35" />
+        <button class="btn btn-warn" onclick="sendCmd('SENS:TEMP=' + document.getElementById('slider-temp').value)">Inject Temp</button>
+      </div>
+      <div class="notch-row">
+        <button class="btn btn-mini" onclick="sendCmd('SENS:TEMP=35')">35°C Normal</button>
+        <button class="btn btn-mini" onclick="sendCmd('SENS:TEMP=70')">70°C Warn</button>
+        <button class="btn btn-mini" onclick="sendCmd('SENS:TEMP=82')">82°C Crit</button>
+        <button class="btn btn-mini" onclick="sendCmd('SENS:CURRENT=115')">115% Overload</button>
+        <button class="btn btn-mini" onclick="sendCmd('SENS:CLEAR'); resetVibSlider()">Restore Sensors</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="slider-vib">Vibration Injection: <strong id="lbl-vib">0% (0.8 mm/s RMS)</strong></label>
+        <input id="slider-vib" type="range" min="0" max="100" value="0" />
+        <button class="btn btn-warn" onclick="injectVibPct(document.getElementById('slider-vib').value)">Inject Vibration</button>
+      </div>
+      <div class="notch-row">
+        <button class="btn btn-mini" onclick="injectVibPct(0)">0% (0.8 mm/s)</button>
+        <button class="btn btn-mini" onclick="injectVibPct(25)">25% (3.3 mm/s)</button>
+        <button class="btn btn-mini" onclick="injectVibPct(50)">50% (5.8 mm/s Warn)</button>
+        <button class="btn btn-mini" onclick="injectVibPct(75)">75% (8.3 mm/s Crit)</button>
+        <button class="btn btn-mini" onclick="injectVibPct(100)">100% (10.8 mm/s)</button>
+      </div>
+      <p class="hint">*Illustrative ISO 20816-3 Group 2 (15–300 kW flexible support) thresholds in mm/s RMS (not certified railway limits; actual limits vary by motor power, mounting stiffness, sensor location &amp; speed): Normal &lt; 4.5 (Zones A/B, 0.8 baseline), Warning ≥ 4.5 (Zone C), Critical ≥ 7.1 (Zone D).</p>
+
+      <div class="btn-grid">
+        <button class="btn btn-warn" onclick="sendCmd('SENS:SPEED=172')">Speed 172 (Warn)</button>
+        <button class="btn btn-warn" onclick="sendCmd('SENS:SPEED=190')">Speed 190 (Overspeed)</button>
+        <button class="btn btn-warn" onclick="sendCmd('SENS:INVALID=1')">Disconnect Sensors</button>
+        <button class="btn btn-warn" onclick="sendCmd('FAULT=DOOR_BREACH')">Door #3 Breach Fault</button>
+        <button class="btn btn-danger" onclick="sendCmd('ATTACK=SPOOF')">Spoofed CAN Frame</button>
+        <button class="btn btn-danger" onclick="sendCmd('ATTACK=REPLAY')">CAN Replay Attack</button>
+        <button class="btn btn-danger" onclick="sendCmd('ATTACK=UNAUTH_DOOR')">Unauth Door Open</button>
+        <button class="btn btn-danger" onclick="sendCmd('OTA=TAMPER')">Tampered OTA Image</button>
+        <button class="btn btn-ok" onclick="sendCmd('OTA=VALID')">Valid Signed OTA</button>
+      </div>
+
+      <div id="maintainer-recovery-panel" class="maint-box">
+        <div class="maint-head">
+          <strong>Maintainer Fault Recovery &amp; EB Interlock Control</strong>
+          <label class="role-select-lbl">RBAC Role:
+            <select id="select-clear-role" class="role-select">
+              <option value="MAINTAINER" selected>MAINTAINER (Authorized)</option>
+              <option value="OPERATOR">OPERATOR (Denied)</option>
+              <option value="AUDITOR">AUDITOR (Denied)</option>
+            </select>
+          </label>
+        </div>
+        <div id="maint-checks" class="maint-checks mono">Standstill: -- | Sensors: -- | Doors: -- | Faults: NONE</div>
+        <div class="btn-grid">
+          <button id="btn-clear-faults-sec3" class="btn btn-warn" onclick="clearFaultsMaintainer()">Clear Faults (Maintainer)</button>
+          <button id="btn-release-eb-sec3" class="btn btn-secondary" onclick="sendCmd('EB=0')">Release EB (Standstill)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Communication & Cybersecurity Metrics -->
+    <section class="card">
+      <div class="card-header">
+        <h2>CAN, Ethernet &amp; MQTT/TLS 1.3 Status</h2>
+      </div>
+      <dl class="kv-list">
+        <dt>CAN 2.0A Frames Verified (SecOC 24b HMAC)</dt>
+        <dd id="val-can-rx" class="mono">0</dd>
+        <dt>CAN FD Frames (64B / 128b HMAC)</dt>
+        <dd id="val-canfd-tx" class="mono">0</dd>
+        <dt>Ethernet PHY Link (STM32F4-BB)</dt>
+        <dd id="val-eth" class="mono">--</dd>
+        <dt>MQTT/TLS Broker Port &amp; Publishes</dt>
+        <dd id="val-broker" class="mono">--</dd>
+        <dt>Negotiated TLS Cipher</dt>
+        <dd id="val-tls" class="mono">--</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Cybersecurity Attestation &amp; Defense Counters</h2>
+      </div>
+      <dl class="kv-list">
+        <dt>Secure Boot Attestation</dt>
+        <dd id="val-secboot" class="mono ok-text">VERIFIED_ED25519</dd>
+        <dt>Active Firmware Version / OTA Status</dt>
+        <dd id="val-ota" class="mono">v1 / BOOT_VERIFIED_OK</dd>
+        <dt>CAN MAC Verification Failures</dt>
+        <dd id="val-mac-err" class="mono">0</dd>
+        <dt>CAN Replay Rejections</dt>
+        <dd id="val-replay-err" class="mono">0</dd>
+        <dt>Blocked Door Open While Moving</dt>
+        <dd id="val-door-rej" class="mono">0</dd>
+        <dt>Total Security Alerts</dt>
+        <dd id="val-sec-alerts" class="mono">0</dd>
+      </dl>
+    </section>
+
+    <!-- Diagnostic & Security Event Log -->
+    <section class="card span-2">
+      <div class="card-header">
+        <h2>Diagnostic, Sensor &amp; Security Event Log</h2>
+        <span id="action-toast" class="mono"></span>
+      </div>
+      <div id="event-log" class="log-box mono"></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# CWE-Based Vulnerability Analysis
+
+| CWE ID | Weakness Name | Potential Exposure in Embedded Railway Systems | Mitigation Implemented in Code | Automated Verification |
+|---|---|---|---|---|
+| **CWE-120** | Classic Buffer Overflow | Unbounded string/frame copies in UART CLI, CAN FD 64B, or MQTT decoders | Fixed-size buffers, length validation against `SRCS_CANFD_MAX_PAYLOAD`, `SRCS_FW_MAX_SIZE`, and `rem_len <= 65536`; zero `strcpy`/`sprintf` | `scripts/run_sast.py`, `tests/security/fuzz_parsers.cpp` (ASan/UBSan) |
+| **CWE-208** | Observable Timing Discrepancy | Early-exit `memcmp` leaking HMAC/SHA-256 bytes | Constant-time `srcs_ct_memcmp()` in `security/crypto/sha256.c` used for MAC, SHA-256, and RBAC tags | Code audit + unit tests |
+| **CWE-287 / CWE-862** | Improper Authentication / Missing Authorization | Any bus participant or UI caller opening doors or flashing OTA | Per-frame CAN HMAC-SHA256 + `srcs_rbac_authorize()` enforcing role permission masks | `tests/security/test_security_regression.py` (`ATTACK=UNAUTH_DOOR`) |
+| **CWE-294** | Authentication Bypass by Capture-Replay | Re-transmitting valid CAN brake-release or traction commands | Monotonic per-sender sequence counters in `can_protocol.c` & `canfd_protocol.cpp` | `test_suite.cpp`, `test_security_regression.py` (`ATTACK=REPLAY`) |
+| **CWE-327** | Use of Broken/Weak Crypto | Using CRC32 or weak hashes for integrity/signatures | FIPS 180-4 SHA-256, RFC 2104 HMAC-SHA256, HKDF-SHA256, RFC 8032 Ed25519 (with canonical `S < L` check), TLS 1.3 | `test_suite.cpp` (NIST + RFC 4231 + RFC 8032 vectors), `test_dast.py` |
+| **CWE-345 / CWE-347** | Insufficient Verification of Data Authenticity / Signature | Booting unverified flash or accepting unsigned OTA | `srcs_secure_boot_verify()` checks magic, ECU ID, anti-rollback version, SHA-256, and Ed25519 before jump | `tests/renodetests/run_renode_hil.py` (Pass + 1-bit tamper lockdown) |
+| **CWE-494** | Download of Code Without Integrity Check | Staged OTA overwriting active firmware without verification | `srcs_ota_stage_and_verify()` validates in inactive slot before `srcs_ota_commit()` | `security/ota/ota_manager.c`, `test_suite.cpp` |
+| **CWE-757** | Selection of Less-Secure Algorithm During Negotiation | TLS 1.0/1.1/1.2 downgrade on remote diagnostics link | `SSL_CTX_set_min_proto_version(..., TLS1_3_VERSION)` and `ssl.TLSVersion.TLSv1_3` | `tests/security/test_dast.py` (TLS 1.2 probe rejected) |
+| **CWE-798** | Use of Hard-coded Credentials | Production keys embedded in source | Educational demo keys isolated in `security/crypto/crypto_keys.h` with explicit separation; TLS keys generated locally into gitignored `build/certs/` | `docs/key_management.md`, `.gitignore` |
