@@ -10,10 +10,44 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install build & test dependencies
+      - name: Install build dependencies
+        run: brew install cmake ninja openssl@3 binutils
+      - name: Install Renode 1.17.1 (official macOS ARM64 release)
+        shell: bash
         run: |
-          brew install cmake ninja openssl@3 binutils renode || true
-      - name: Build host & ARM firmware
-        run: ./scripts/build_all.sh
+          set -euo pipefail
+          dmg="$RUNNER_TEMP/renode-1.17.1.dmg"
+          mount="$RUNNER_TEMP/renode-volume"
+          mkdir -p "$mount"
+          curl --fail --location --retry 3 \
+            "https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.osx-arm64-portable.dmg" \
+            --output "$dmg"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount"
+          app="$(find "$mount" -maxdepth 3 -name 'Renode.app' -print -quit)"
+          if [ -z "$app" ]; then
+            echo "Renode.app not found in official release image" >&2
+            find "$mount" -maxdepth 3 -print
+            exit 1
+          fi
+          ditto "$app" "$RUNNER_TEMP/Renode.app"
+          hdiutil detach "$mount"
+          binary="$(find "$RUNNER_TEMP/Renode.app/Contents/MacOS" -type f -iname 'renode' -print -quit)"
+          if [ -z "$binary" ]; then
+            echo "Renode executable not found in app bundle" >&2
+            find "$RUNNER_TEMP/Renode.app/Contents/MacOS" -maxdepth 2 -print
+            exit 1
+          fi
+          chmod +x "$binary"
+          mkdir -p "$RUNNER_TEMP/renode-bin"
+          ln -sf "$binary" "$RUNNER_TEMP/renode-bin/renode"
+          echo "$RUNNER_TEMP/renode-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/renode-bin/renode" --version
       - name: Run full verification suite
         run: ./scripts/run_all_tests.sh
+      - name: Upload verification and source-integrity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: railway-control-verification-reports
+          path: build/reports/
+          if-no-files-found: warn

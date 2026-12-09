@@ -8,6 +8,10 @@ CERT_DIR="$ROOT_DIR/build/certs"
 
 mkdir -p "$HOST_BUILD" "$FW_BUILD" "$CERT_DIR" "$ROOT_DIR/build/reports"
 
+python3 "$ROOT_DIR/scripts/generate_source_manifest.py" --output "$ROOT_DIR/build/reports/SOURCE_SHA256.json"
+echo "[0/4] Generating ephemeral educational demo keys (never committed)..."
+python3 "$ROOT_DIR/scripts/generate_demo_keys.py" --output "$ROOT_DIR/security/crypto/crypto_keys.h"
+
 echo "[1/4] Configuring & building host C/C++ targets via CMake + Ninja..."
 OPENSSL_ROOT="${OPENSSL_ROOT_DIR:-/opt/homebrew/opt/openssl@3}"
 cmake -S "$ROOT_DIR" -B "$HOST_BUILD" -G Ninja \

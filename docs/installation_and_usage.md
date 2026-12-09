@@ -35,4 +35,4 @@ Open `http://127.0.0.1:8080`. Press `Ctrl+C` to cleanly stop both the dashboard 
 ## Known Limitations
 - On macOS in sandboxed shells where `~/Library/Application Support` is restricted, Renode `.NET` runtime initialization requires normal user terminal permissions (`BypassSandbox: true` in automated agents).
 - `stm32f4_discovery.repl` does not support CAN FD or hardware crypto; CAN FD is demonstrated on `stm32h7_renode_reference_platform.repl` (`CAN.MCAN`) and in host C++.
-- Educational demo keys are statically provisioned in `security/crypto/crypto_keys.h` for reproducibility; see [`docs/key_management.md`](key_management.md).
+- Educational demo keys are generated locally into the gitignored `security/crypto/crypto_keys.h` on each build; no private signing seed or bus master key is committed. See [`docs/key_management.md`](key_management.md).
